@@ -45,19 +45,22 @@ main="$(git -C "$common" rev-parse --show-toplevel 2>/dev/null || dirname "$comm
 
 branch="$(git -C "$wt" symbolic-ref --short -q HEAD)" || die "detached HEAD in $wt"
 
-# Target: --into, else the branch checked out in the main checkout.
+# Target: --into, else the branch checked out in the main checkout. It is merged in the worktree where it is checked out (main checkout or another linked worktree).
 current="$(git -C "$main" symbolic-ref --short -q HEAD || true)"
 default="${into:-$current}"
 [ -n "$default" ] || die "main checkout is on a detached HEAD; pass --into <branch>"
 git -C "$main" show-ref --verify --quiet "refs/heads/$default" || die "target branch $default does not exist"
 [ "$branch" != "$default" ] || die "refusing to land the target branch itself ($default)"
 
-say "worktree $wt, branch $branch -> $default in $main"
+tdir="$(git -C "$main" worktree list --porcelain | awk -v b="refs/heads/$default" '/^worktree /{p=substr($0,10)} $0=="branch " b{print p}')"
+[ -n "$tdir" ] || die "target $default is not checked out in any worktree"
+[ "$(cd "$tdir" && pwd -P)" != "$(cd "$wt" && pwd -P)" ] || die "refusing to land the target branch itself ($default)"
+
+say "worktree $wt, branch $branch -> $default in $tdir"
 
 # Preconditions.
-[ "$current" = "$default" ] || die "main checkout is on '$current', not on target $default"
 [ -z "$(git -C "$wt" status --porcelain --untracked-files=no)" ] || die "worktree has uncommitted changes"
-[ -z "$(git -C "$main" status --porcelain --untracked-files=no)" ] || die "main checkout has uncommitted changes"
+[ -z "$(git -C "$tdir" status --porcelain --untracked-files=no)" ] || die "target checkout has uncommitted changes"
 
 # 1. Merge default into the branch inside the worktree.
 say "merging $default into $branch in the worktree"
@@ -85,14 +88,14 @@ fi
 
 # 3. Merge into main.
 say "merging $branch into $default (--no-ff)"
-if ! git -C "$main" merge --no-ff -F "$msgfile" "$branch"; then
-  git -C "$main" merge --abort || true
+if ! git -C "$tdir" merge --no-ff -F "$msgfile" "$branch"; then
+  git -C "$tdir" merge --abort || true
   die "merge into $default failed and was aborted; nothing was removed"
 fi
-hash="$(git -C "$main" rev-parse HEAD)"
+hash="$(git -C "$tdir" rev-parse HEAD)"
 
 # 4. Cleanup, only after the merge succeeded.
-cd "$main"
+cd "$tdir"
 # A worktree locked by the agent harness is left alone (never unlocked or forced); the branch stays with it.
 locked="$(git worktree list --porcelain | awk -v w="$wt" '/^worktree /{p=substr($0,10)} /^locked/ && p==w{print "y"}')"
 if [ -n "$locked" ]; then

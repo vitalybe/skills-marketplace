@@ -45,7 +45,7 @@ check "dirty worktree refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'uncommitte
 
 # dirty main (tracked), untracked ignored
 fresh dirtymain; echo d >> "$M/f.txt"; land --message-file "$T/good.md"; rc=$?
-check "dirty main refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'main checkout has uncommitted' '$R/out'"
+check "dirty main refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'target checkout has uncommitted' '$R/out'"
 fresh untracked; echo u > "$M/untracked.txt"; land --message-file "$T/good.md"; rc=$?
 check "untracked in main ignored" "[ $rc = 0 ]"
 
@@ -60,11 +60,19 @@ check "non-main target lands" "[ $rc = 0 ] && [ -f '$M/new.txt' ] && [ -f '$M/o.
 fresh tgt2; git -C "$M" switch -q -c orch; land --message-file "$T/good.md"; rc=$?
 check "default target is the main checkout branch" "[ $rc = 0 ] && git -C '$M' log -1 --format=%B | rg -q Co-Authored"
 fresh tgt3; git -C "$M" switch -q -c orch; land --into main --message-file "$T/good.md"; rc=$?
-check "checkout on a different branch than --into refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'not on target' '$R/out'"
+check "checkout on a different branch than --into refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'not checked out' '$R/out'"
 fresh tgt4; land --into nosuch --message-file "$T/good.md"; rc=$?
 check "missing target branch refused" "[ $rc != 0 ] && [ -d '$W' ]"
 fresh tgt5; land --into feat --message-file "$T/good.md"; rc=$?
 check "worker branch as target refused" "[ $rc != 0 ] && [ -d '$W' ]"
+
+# target checked out in another linked worktree (orchestrator inside a worktree)
+fresh wttgt; O="$R/orch"; git -C "$M" worktree add -q "$O" -b orch; echo o > "$O/o.txt"; git -C "$O" add .; git -C "$O" commit -q -m orch
+land --into orch --message-file "$T/good.md"; rc=$?
+check "target in a linked worktree: lands there, main untouched" "[ $rc = 0 ] && [ -f '$O/new.txt' ] && [ -f '$O/o.txt' ] && [ ! -f '$M/new.txt' ] && [ ! -d '$W' ] && [ \"\$(git -C '$O' branch --show-current)\" = orch ] && git -C '$O' log -1 --format=%B | rg -q Co-Authored"
+fresh wttgt2; O="$R/orch"; git -C "$M" worktree add -q "$O" -b orch; echo d >> "$O/f.txt"
+land --into orch --message-file "$T/good.md"; rc=$?
+check "dirty target worktree refused" "[ $rc != 0 ] && [ -d '$W' ] && rg -q 'target checkout has uncommitted' '$R/out'"
 
 # default branch refused
 fresh onmain; (cd "$M" && LAND_TEST_CMD=true "$LAND" --message-file "$T/good.md") > "$R/out" 2>&1; rc=$?
