@@ -6,7 +6,9 @@ description: >-
   a design task: "design this in Paper", "mock this up in Paper", "add a page
   to the Paper file", "organize my Paper files". Covers which Paper file to
   use (one per project, named PROJECT_NAME (REPO_NAME)) and how to name and
-  place the page (feature name plus date, appended to the bottom).
+  place the page (feature name plus date, appended to the bottom). Also covers
+  matching the design to the product's real UI code before drawing anything
+  that lives inside an existing surface.
 ---
 
 # Paper MCP naming scheme
@@ -56,3 +58,36 @@ If the file's only page is the untouched default `Page 1`, rename it with
 To fix an existing page, use `update_pages`. Paper does not expose page
 creation dates, so take the date from the user or the original file's creation
 date, and say which one you used.
+
+## 4. Match the real UI before designing
+
+A design that lives inside an existing product surface (a toolbar, sidebar,
+modal, page shell, table) must start from what the code renders, not from
+memory or a generic SaaS layout.
+
+1. **Read the code that renders the surface** before the first `create_artboard`:
+   the component, injected script or CSS for the surface being extended. Take
+   dimensions, colors (including gradients), font family, copy and the exact set
+   of elements from it. Use `Grep`/`Read` on the app, not guesses.
+2. **Read the existing Paper pages** in the project file (`get_basic_info`,
+   `get_screenshot`, `get_computed_styles`) and reuse their palette, type and
+   component look.
+3. **Never invent chrome.** Do not add toolbars, headers, nav, avatars, version
+   chips, Share buttons or app names that the code does not render. If the
+   surface is not in code (new surface, or code not found), say so and ask,
+   instead of drawing one from memory.
+4. **Build the real piece once, then clone it.** Rebuild the surface from the
+   code on the first artboard, then reuse it on every other artboard with
+   `<x-paper-clone node-id="..." />` so all screens stay identical.
+5. **Flag additions.** Anything the design adds to a real surface (for example a
+   Comments button in the toolbar) is a proposal, not existing UI: name it as an
+   addition in the report, and place it using the surface's own styling. If the
+   design needs information the real surface has no room for (for example a
+   version), put it in the new element, not into an invented part of the old one.
+6. **Report what was matched.** End with one line naming the source file(s) the
+   design was matched to.
+
+Example: the VibeHost hosted-page toolbar is `apps/vibe-host/src/backend/injectedToolbar.ts`,
+a 50px navy-to-blue gradient bar with a bolt logo, "Vibe Host", a tagline, a blue
+"Create your own" button and a dismiss x, in the system font. A mock with an app
+name, version chip, Share button and avatar is wrong however tidy it looks.
