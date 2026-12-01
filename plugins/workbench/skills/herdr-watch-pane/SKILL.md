@@ -12,7 +12,7 @@ Watch a *sibling* herdr pane and get woken up only when its content meaningfully
 - You are running inside herdr: `HERDR_ENV=1`. If not, stop - this skill controls herdr panes via its CLI. (See the `herdr` skill for pane/tab/workspace basics.)
 - Know the target pane id. List panes and pick the non-focused one you want to watch:
   ```bash
-  herdr pane list        # your pane is "focused": true; the target is a sibling
+  herdr pane list --workspace "$HERDR_WORKSPACE_ID"   # your pane is $HERDR_PANE_ID; the target is a sibling
   ```
 
 ## The core idea
