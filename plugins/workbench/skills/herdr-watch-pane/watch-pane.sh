@@ -5,7 +5,7 @@
 # command exits, i.e. the moment the watched pane changes and settles.
 #
 # Usage:  watch-pane.sh <PANE_ID> [MAX_POLLS] [POLL_SECS] [DEBOUNCE_SECS]
-#   PANE_ID        herdr pane id to watch (e.g. w1:p1). REQUIRED.
+#   PANE_ID        herdr pane id to watch (e.g. 1-2 or wR:pF). REQUIRED.
 #   MAX_POLLS      max idle polls before giving up   (default 180 -> ~9 min at 3s)
 #   POLL_SECS      seconds between polls while idle   (default 3)
 #   DEBOUNCE_SECS  seconds between re-checks once a change is seen (default 1)

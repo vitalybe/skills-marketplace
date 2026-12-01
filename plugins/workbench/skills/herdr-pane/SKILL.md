@@ -1,6 +1,6 @@
 ---
 name: herdr-pane
-description: "Pull the current content of a herdr pane into context. Takes a pane id as the first argument, optionally followed by what to do with it (e.g. /workbench:herdr-pane w1:p1 check the build) and injects the pane's recent output at invocation time. Use when the user says 'look at pane X', 'see what's in pane X', 'read pane X', or references a herdr pane and wants you to act on what it shows (errors, logs, agent output). One-shot snapshot; for ongoing monitoring use herdr-watch-pane. Requires HERDR_ENV=1."
+description: "Pull the current content of a herdr pane into context. Takes a pane id as the first argument, optionally followed by what to do with it (e.g. /workbench:herdr-pane w1P:pBY check the build) and injects the pane's recent output at invocation time. Use when the user says 'look at pane X', 'see what's in pane X', 'read pane X', or references a herdr pane and wants you to act on what it shows (errors, logs, agent output). One-shot snapshot; for ongoing monitoring use herdr-watch-pane. Requires HERDR_ENV=1."
 argument-hint: "<pane-id> [what to do with it]"
 allowed-tools: Bash(herdr pane read:*)
 ---
