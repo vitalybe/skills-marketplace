@@ -4,6 +4,7 @@ description: Examine uncommitted changes and split them into logical, well-scope
 context: fork
 agent: general-purpose
 model: haiku
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*)
 ---
 
 # Git Logical Commits
