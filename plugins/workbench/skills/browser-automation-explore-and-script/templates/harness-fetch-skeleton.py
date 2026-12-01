@@ -13,7 +13,7 @@
 #
 # Env:
 #   <SOURCE>_OUT=<path>   where to write the result (default: temp dir)
-#   SELFHEAL=0            disable the self-heal pane (see fail() below)
+#   SELFHEAL=0            disable the self-heal agent (see fail() below)
 import json
 import os
 import subprocess
@@ -46,8 +46,8 @@ def fail(msg, login=False):
 
     login=True means a human must act (signed out, missing role). No healer for
     those: an agent must never script around missing auth. Everything else is a
-    code bug, so a `claude` agent is spawned in a herdr pane below this one to fix
-    the script and retry it by driving this pane. Opt out with SELFHEAL=0; a no-op
+    code bug, so a `claude` agent is started in a herdr terminal beside this one to fix
+    the script and retry it by driving this terminal. Opt out with SELFHEAL=0; a no-op
     outside herdr or when the helper is not next to the script.
     """
     log(("LOGIN: " if login else "FATAL: ") + msg)

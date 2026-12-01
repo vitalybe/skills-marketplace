@@ -28,7 +28,7 @@ One short message, four questions:
 3. **Whose browser session** - this decides the driver:
    - *The operator's* (they run it while at the desk; the site has SSO/2FA/bot-wall; no stored secrets wanted) → browser-harness.
    - *The script's own* (cron, headless, isolated creds) → Playwright persistent profile, and ask how credentials are read (varlock/1Password in personal repos, `.env`/env vars elsewhere - match the project).
-4. **Self-healing on failure?** Ask outright, don't assume: *"when this fails later, should it open a `claude` agent in a herdr pane below to fix itself and retry?"* Yes → wire it per Phase 4. No → skip it entirely; the script still logs everything, a human just drives the fix. Only offer it when `HERDR_ENV=1`; outside herdr there is no pane to split, so don't raise it.
+4. **Self-healing on failure?** Ask outright, don't assume: *"when this fails later, should it start a `claude` agent in a herdr terminal beside it to fix itself and retry?"* Yes → wire it per Phase 4. No → skip it entirely; the script still logs everything, a human just drives the fix. Only offer it when `HC_TERMINAL_ID` is set; outside herdr there is no terminal to drive, so don't raise it.
 
 ### Phase 1: Record with Playwright codegen
 
@@ -115,4 +115,4 @@ Delete `_explore*` scrap unless wanted, close any browser you launched, remove t
 | `templates/harness-fetch-skeleton.py` | browser-harness fetcher: pinned tab, in-page request replay with kick-and-poll, JSON envelope |
 | `templates/playwright-fetch-skeleton.mjs` | Playwright persistent-profile fetcher with `step()`/`captureState()` debug capture and download handling |
 | `templates/playwright-explore.mjs` | Headed persistent-profile launcher that stops in `page.pause()` for interactive exploration |
-| `scripts/spawn-heal-pane.sh` | Opt-in self-heal: splits a `claude` healer pane below the failing run and briefs it to fix and retry by driving the pane above |
+| `scripts/spawn-heal-pane.sh` | Opt-in self-heal: starts a `claude` healer terminal beside the failing run and briefs it to fix and retry by driving the failed terminal |

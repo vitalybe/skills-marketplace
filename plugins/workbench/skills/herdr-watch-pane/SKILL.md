@@ -1,18 +1,18 @@
 ---
 name: herdr-watch-pane
-description: "Event-driven monitoring of another herdr pane from an agent: run the bundled debounced watcher as a BACKGROUND task so the harness re-invokes you only when the watched pane's content settles after a real change (resize/scroll-immune, no wasted turns). Use when running inside herdr (HERDR_ENV=1) and you need to watch a sibling pane's output and react step-by-step - guiding a user through a setup wizard or installer they're driving, waiting on a long build or streaming logs, or following an interactive CLI - especially when you want to comment ONLY when something actually changes. Triggers: 'watch this pane', 'tell me when the pane changes / is done', 'monitor the wizard/installer/logs in the other pane', 'ping me only if it changes', 'guide me through X in a pane and react as it advances', 'loop every N seconds but only speak on change'. Optionally tracks progress and action items in a user-provided markdown file (e.g. a project wiki page) and updates it as steps complete."
+description: "Event-driven monitoring of another herdr terminal from an agent: run the bundled debounced watcher as a BACKGROUND task so the harness re-invokes you only when the watched terminal's content settles after a real change (scroll-immune, no wasted turns). Use when running inside herdr (HC_TERMINAL_ID set, hc CLI) and you need to watch a sibling terminal's output and react step-by-step - guiding a user through a setup wizard or installer they're driving, waiting on a long build or streaming logs, or following an interactive CLI - especially when you want to comment ONLY when something actually changes. Triggers: 'watch this pane', 'tell me when the pane changes / is done', 'monitor the wizard/installer/logs in the other pane', 'ping me only if it changes', 'guide me through X in a terminal and react as it advances', 'loop every N seconds but only speak on change'. Optionally tracks progress and action items in a user-provided markdown file (e.g. a project wiki page) and updates it as steps complete."
 ---
 
-# herdr-watch-pane — react when a herdr pane changes
+# herdr-watch-pane - react when a herdr terminal changes
 
-Watch a *sibling* herdr pane and get woken up only when its content meaningfully changes, so you can guide or react to whatever is happening there (an interactive wizard the user drives, an installer, a build, a live log stream) without polling and without dumping the whole pane into your own context every few seconds.
+Watch a *sibling* herdr terminal and get woken up only when its content meaningfully changes, so you can guide or react to whatever is happening there (an interactive wizard the user drives, an installer, a build, a live log stream) without polling and without dumping the whole pane into your own context every few seconds.
 
 ## Prerequisites
 
-- You are running inside herdr: `HERDR_ENV=1`. If not, stop - this skill controls herdr panes via its CLI. (See the `herdr` skill for pane/tab/workspace basics.)
-- Know the target pane id. List panes and pick the non-focused one you want to watch:
+- You are running inside herdr: `$HC_TERMINAL_ID` is set and the `hc` CLI is on PATH. If not, stop. (See `hc --skill` for the CLI basics.)
+- Know the target terminal address (`t7`, a name, or `machine/t7`). List terminals and pick the one you want to watch; your own address is `$HC_TERMINAL_ID`:
   ```bash
-  herdr pane list        # your pane is "focused": true; the target is a sibling
+  hc ls --table
   ```
 
 ## The core idea
@@ -27,7 +27,7 @@ The watcher script ships with this skill: `${CLAUDE_PLUGIN_ROOT}/skills/herdr-wa
 
 1. Launch it as a **background** Bash task against the target pane:
    ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/skills/herdr-watch-pane/watch-pane.sh <PANE_ID>
+   bash ${CLAUDE_PLUGIN_ROOT}/skills/herdr-watch-pane/watch-pane.sh <TERMINAL>
    ```
    Run it with `run_in_background: true`. It returns a task id and keeps running.
 2. When the pane changes and settles, the task exits and you are re-invoked with a notification pointing at its output file. Read that file (or delegate the read - see below), interpret the new screen, and respond to the user.
@@ -37,12 +37,12 @@ Stop the chain any time with `TaskStop <task_id>`, or simply stop re-arming.
 
 ## Why the script is built the way it is (don't regress these)
 
-- **Resize / scroll immune.** It reads `herdr pane read <PANE> --source recent-unwrapped`, i.e. scrollback with soft-wraps joined - independent of pane width and scroll position. Reading `--source visible` instead makes every resize or scroll fire a false change. (This is also the transcript `herdr pane wait-output` matches against.)
+- **Scroll immune.** It reads `hc read <TERMINAL> --lines 60`, i.e. the screen plus history - independent of scroll position. Reading only the screen (`--lines 0`) makes every scroll or redraw of a full-screen app fire a false change. A resize can reflow history and fire one false change.
 - **Debounced.** On the first detected change it switches to 1s re-checks and only reports once the content is identical across a full interval - so you never wake on a half-drawn frame or a line the user is still typing. Reported output is tagged `CHANGED (settled)`.
 - **Empty-read guarded.** Transient/failed reads (empty output) are skipped so a momentary hiccup doesn't false-trigger.
 - **Bounded.** After `MAX_POLLS` idle polls it exits with a `no change after timeout` notice; just re-arm.
 
-Tunable via args: `watch-pane.sh <PANE_ID> [MAX_POLLS] [POLL_SECS] [DEBOUNCE_SECS]`.
+Tunable via args: `watch-pane.sh <TERMINAL> [MAX_POLLS] [POLL_SECS] [DEBOUNCE_SECS]`.
 
 ## Keeping YOUR context lean (recommended for long flows)
 
@@ -80,4 +80,4 @@ If the vault/wiki is involved, the `/workbench:wiki` skill covers where such pag
 
 ## One-shot waits
 
-If you only need to block until a *specific* string appears (not any change), prefer herdr's built-in `herdr pane wait-output <PANE> --match "..." [--regex] --timeout <ms>` instead of this watcher. Use this skill when you want to react to *arbitrary* changes, screen by screen.
+If you only need to block until a *plain program* prints a *specific* string (not any change), prefer `hc wait <t> --output "..."` instead of this watcher. If the terminal runs an agent, `hc wait <t>` returns when it stops working. Use this skill when you want to react to *arbitrary* changes, screen by screen.

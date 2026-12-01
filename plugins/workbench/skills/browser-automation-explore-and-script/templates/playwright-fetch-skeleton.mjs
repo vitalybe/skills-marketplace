@@ -15,7 +15,7 @@
 //   HEADLESS=1              only viable once the profile has logged in and the site
 //                           doesn't gate on headless UA (most do - see gotchas.md)
 //
-//   SELFHEAL=0              disable the self-heal pane (see the catch block below)
+//   SELFHEAL=0              disable the self-heal agent (see the catch block below)
 //
 // Exit 0 + one JSON line on stdout on success. Exit 2 with a LOGIN: message when a
 // human must act; exit 1 for anything else. Debug artifacts under ./debug/<source>/.
@@ -98,8 +98,8 @@ async function step(page, label, fn) {
 
 class LoginRequired extends Error {}
 
-// Self-heal: hand the failure to a `claude` agent in a herdr pane below this one,
-// which fixes the script and retries it by driving THIS pane. Opt-out with
+// Self-heal: hand the failure to a `claude` agent in a herdr terminal beside this one,
+// which fixes the script and retries it by driving THIS terminal. Opt-out with
 // SELFHEAL=0; a no-op outside herdr, or when the helper was not copied next to
 // this script. Never allowed to change this script's exit code.
 function selfHeal(message) {

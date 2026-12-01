@@ -20,7 +20,7 @@ Invoked as `/workbench:<name>`.
 | `schedule-work-meeting` | Schedule a meeting end-to-end: resolve attendees, find a free slot, open a prefilled Outlook invite. |
 | `orchestrate-agents` | Manager-mode: spawn several subagents in their own worktrees, each taking one whole task end-to-end (via devflow), coordinating waves and serializing merges. |
 | `orchestrate` | Act as orchestrator in the session: delegate work to subagents, choosing haiku/sonnet/opus per task. |
-| `herdr-watch-pane` | Event-driven monitoring of a sibling herdr pane: a debounced background watcher re-invokes you only when the pane settles after a real change. |
+| `herdr-watch-pane` | Event-driven monitoring of a sibling herdr terminal: a debounced background watcher re-invokes you only when the terminal settles after a real change. |
 
 ## Hooks
 
@@ -40,9 +40,9 @@ The skill **files** ship with the plugin; their **runtimes, CLIs, and credential
 | `wiki` | an Obsidian vault at `$OBSIDIAN_VAULT` (default `~/homebot/obsidian`) with its own routing `CLAUDE.md`. |
 | `schedule-work-meeting` | the Microsoft 365 + Slack MCP connectors; a browser logged into Outlook Web. |
 | `skill-improve-session` | `node` + `pnpm` (installs the bundled parser deps on first run). |
-| `browser-automation-explore-and-script` | `node` + Playwright in the target project; `browser-harness` (uv) with Chrome remote debugging enabled for operator-session flows; `herdr` + `claude` on PATH for the optional self-heal pane. |
+| `browser-automation-explore-and-script` | `node` + Playwright in the target project; `browser-harness` (uv) with Chrome remote debugging enabled for operator-session flows; `hc` (herdr-core) + `claude` on PATH for the optional self-heal terminal. |
 | `code-varlock` | `pnpm`; `varlock` in the target project. |
-| `herdr-watch-pane` | the `herdr` CLI, running inside herdr (`HERDR_ENV=1`). These no-op outside herdr. |
+| `herdr-watch-pane` | the `hc` CLI, running inside herdr (`HC_TERMINAL_ID` set). These no-op outside herdr. |
 | `orchestrate-agents` | `git`; the devflow plugin (`devflow@vitalybe-skills`) - each subagent runs its Code step. Works outside herdr. |
 
 ## Install
