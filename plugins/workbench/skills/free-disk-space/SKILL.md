@@ -15,7 +15,7 @@ Scan the home directory, classify what is reclaimable, show it as a treemap, and
    python3 <skill-dir>/scripts/scan.py ~ -o /tmp/free-disk-space-tree.json
    python3 <skill-dir>/scripts/treemap.py /tmp/free-disk-space-tree.json -o /tmp/free-disk-space.html && open /tmp/free-disk-space.html
    ```
-   The page is local and display-only: click a box to drill in, hover for a "copy cmd" button. Do not publish it as a claude.ai artifact; it contains the user's file paths.
+   The page is local and cannot delete anything. The user clicks a box to open it, uses the Select button in its corner to mark it, and presses "Copy selection for Claude" to get a list of paths with sizes, tiers and the action for each (the native cleaner when the catalog has one, else `rm -rf`). They paste it back to you; treat that list as the proposal in step 4, not as approval to run. Do not publish the page as a claude.ai artifact; it contains the user's file paths.
 3. **Report in the terminal too**, grouped by tier with sizes (use the JSON, largest first), so the user can decide without the browser:
    - `safe` (green): caches that re-download on demand.
    - `rebuildable` (amber): build output, `node_modules`, `.venv`, Docker, git worktrees. Free but costs a rebuild.

@@ -1,0 +1,97 @@
+<!doctype html><meta charset=utf-8><title>Disk space</title>
+<style>
+:root{--safe:#2e7d32;--rebuildable:#b7791f;--decide:#c62828;--protected:#4a148c;--unknown:#455a64}
+body{margin:0;font:13px system-ui;background:#111;color:#eee;display:flex;height:100vh}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#bar{padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar a{cursor:pointer;color:#8ab4f8}
+#help{padding:0 12px 6px;color:#aaa}
+#map{position:relative;flex:1;margin:0 12px 12px}
+.box{position:absolute;box-sizing:border-box;border:1px solid #111;padding:6px;overflow:hidden;cursor:pointer;color:#fff}
+.box:hover{filter:brightness(1.2)}
+.box b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.box.sel{outline:3px solid #fff;outline-offset:-3px}
+.box.sel .selbtn{background:#fff;color:#000;font-weight:bold}
+.box.prot{cursor:not-allowed;opacity:.6}
+.box.leaf{cursor:default}
+.box .selbtn{position:absolute;right:4px;top:4px;font-size:14px;padding:5px 12px;cursor:pointer;border:2px solid #fff;border-radius:5px;background:rgba(0,0,0,.45);color:#fff}
+.lg span{padding:1px 8px;margin-right:4px;color:#fff;border-radius:3px}
+#side{width:340px;border-left:1px solid #333;padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
+#list{flex:1;overflow:auto;font-size:12px}
+#list div{padding:3px 0;border-bottom:1px solid #222;cursor:pointer;word-break:break-all}
+#out{height:90px;font:11px ui-monospace,monospace;background:#1a1a1a;color:#ccc;border:1px solid #333}
+#copy{padding:8px;font-size:14px;cursor:pointer}
+</style>
+<div id=main><div id=bar></div>
+<div id=help>Click a box to <b>open</b> it. Use the <b>Select</b> button in its corner to mark it for deletion. Selections stay as you navigate.</div>
+<div id=map></div></div>
+<div id=side><b id=total></b><div id=list></div>
+<button id=copy>Copy selection for Claude</button>
+<textarea id=out readonly placeholder="Selection text appears here"></textarea>
+<div style="color:#aaa">Paste it into Claude. Nothing is deleted from this page; Claude will confirm the list with you first.</div></div>
+<script>
+const ROOT=__DATA__;
+const COL={safe:'--safe',rebuildable:'--rebuildable',decide:'--decide',protected:'--protected',unknown:'--unknown'};
+const gib=b=>b>=2**30?(b/2**30).toFixed(1)+' GiB':(b/2**20).toFixed(0)+' MiB';
+const q=s=>"'"+s.replace(/'/g,"'\\''")+"'";
+const action=n=>n.cmd||('rm -rf -- '+q(n.path));
+const sel=new Map();let stack=[ROOT];
+function squarify(items,x,y,w,h){
+  const tot=items.reduce((s,i)=>s+i.size,0),res=[],area=w*h/tot,short=Math.min(w,h);
+  let row=[],best=Infinity,sum=0;
+  for(const it of items){
+    const s2=sum+it.size,side=s2*area/short;
+    const worst=Math.max(...[...row,it].map(r=>{const l=r.size*area/side;return Math.max(side/l,l/side)}));
+    if(worst>best&&row.length)break;best=worst;row.push(it);sum=s2;
+  }
+  const side=sum*area/short;let o=0;
+  for(const r of row){const l=r.size*area/side;res.push(w>=h?{n:r,x,y:y+o,w:side,h:l}:{n:r,x:x+o,y,w:l,h:side});o+=l}
+  const rest=items.slice(row.length);if(!rest.length)return res;
+  return res.concat(w>=h?squarify(rest,x+side,y,w-side,h):squarify(rest,x,y+side,w,h-side));
+}
+function chosen(){ // drop items inside an already-selected folder
+  const all=[...sel.values()].sort((a,b)=>a.path.length-b.path.length),keep=[];
+  for(const n of all)if(!keep.some(k=>n.path.startsWith(k.path+'/')))keep.push(n);
+  return keep.sort((a,b)=>b.size-a.size);
+}
+function text(){
+  const k=chosen();if(!k.length)return'';
+  return `free-disk-space selection: ${k.length} items, ${gib(k.reduce((s,n)=>s+n.size,0))}\nConfirm this exact list with me before deleting, then run each action and report df before/after.\n\n`+
+    k.map((n,i)=>`${i+1}. ${gib(n.size)} [${n.tier}] ${n.path}\n   action: ${action(n)}`).join('\n');
+}
+function side(){
+  const k=chosen(),l=document.getElementById('list');l.innerHTML='';
+  document.getElementById('total').textContent=k.length?`${k.length} selected, ${gib(k.reduce((s,n)=>s+n.size,0))}`:'Nothing selected';
+  for(const n of k){const d=document.createElement('div');d.textContent=`${gib(n.size)} [${n.tier}] ${n.path}`;
+    d.title='click to unselect';d.onclick=()=>{sel.delete(n.path);render()};l.append(d)}
+  document.getElementById('out').value=text();
+}
+function render(){
+  const cur=stack[stack.length-1],map=document.getElementById('map');map.innerHTML='';
+  const bar=document.getElementById('bar');bar.innerHTML='';
+  stack.forEach((n,i)=>{const a=document.createElement('a');a.textContent=i?n.name:n.path;a.onclick=()=>{stack=stack.slice(0,i+1);render()};bar.append(a,' / ')});
+  const s=document.createElement('b');s.textContent=gib(cur.size);bar.append(s);
+  const lg=document.createElement('span');lg.className='lg';
+  for(const k in COL){const e=document.createElement('span');e.textContent=k;e.style.background=`var(${COL[k]})`;lg.append(e)}bar.append(lg);
+  const kids=cur.children||[];if(!kids.length){map.textContent='No larger subfolders here.';side();return}
+  const r=map.getBoundingClientRect();
+  for(const b of squarify(kids,0,0,r.width,r.height)){
+    const n=b.n,d=document.createElement('div'),prot=n.tier==='protected';
+    d.className='box'+(sel.has(n.path)?' sel':'')+(prot?' prot':'');
+    d.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:var(${COL[n.tier]||COL.unknown})`;
+    d.title=`${n.path}\n${gib(n.size)} [${n.tier}] ${n.note||''}\naction: ${action(n)}`;
+    const t=document.createElement('b');t.textContent=n.name;
+    d.append(t,gib(n.size));
+    if(n.children)d.onclick=()=>{stack.push(n);render()};else d.classList.add('leaf');
+    if(!prot){const o=document.createElement('button');o.className='selbtn';o.textContent=sel.has(n.path)?'✓ Selected':'Select';
+      o.onclick=e=>{e.stopPropagation();sel.has(n.path)?sel.delete(n.path):sel.set(n.path,n);render()};d.append(o)}
+    map.append(d);
+  }
+  side();
+}
+document.getElementById('copy').onclick=async e=>{
+  const o=document.getElementById('out');o.select();
+  try{await navigator.clipboard.writeText(o.value)}catch{document.execCommand('copy')}
+  e.target.textContent='Copied - paste into Claude';setTimeout(()=>e.target.textContent='Copy selection for Claude',2000)};
+addEventListener('resize',render);render();
+</script>
