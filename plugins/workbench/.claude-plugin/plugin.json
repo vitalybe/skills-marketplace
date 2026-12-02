@@ -1,7 +1,7 @@
 {
   "name": "workbench",
-  "description": "Personal grab-bag of everyday work and home skills: git commits, local merges, varlock env schemas, logging refactors, JIRA tasks, the personal wiki and Obsidian tasks, meeting scheduling, browser-automation scripting, authoring skills into this marketplace, improving skills from a session transcript, herdr multi-agent orchestration (live status doc, gate driving, pane watching) and herdr app development, local system diagnostics (high CPU/memory usage and Docker container load), AI image generation (OpenRouter gpt-image-2 with cost log and spend cap), Alfred workflow authoring, and Paper MCP file and page naming.",
-  "version": "0.37.0",
+  "description": "Personal grab-bag of everyday work and home skills: git commits, local merges, varlock env schemas, logging refactors, JIRA tasks, the personal wiki and Obsidian tasks, meeting scheduling, browser-automation scripting, authoring skills into this marketplace, improving skills from a session transcript, herdr multi-agent orchestration (live status doc, gate driving, pane watching) and herdr app development, local system diagnostics (high CPU/memory usage and Docker container load), disk-space cleanup with an interactive treemap, AI image generation (OpenRouter gpt-image-2 with cost log and spend cap), Alfred workflow authoring, and Paper MCP file and page naming.",
+  "version": "0.38.0",
   "author": {
     "name": "Vitaly Belman",
     "email": "vbelman@drivenets.com"

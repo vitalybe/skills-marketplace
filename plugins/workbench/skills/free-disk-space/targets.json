@@ -126,5 +126,26 @@
   ".gnupg",
   "Library/Messages",
   "Library/Photos"
+ ],
+ "structural": [
+  ".",
+  "Library",
+  "Library/Containers",
+  "Library/Group Containers",
+  "Library/Application Support",
+  "Library/Caches",
+  "Library/Developer",
+  "git",
+  "hq",
+  ".cache",
+  ".local",
+  ".config",
+  "Desktop",
+  "Downloads",
+  "Documents",
+  ".claude",
+  ".cargo",
+  ".npm",
+  "go"
  ]
 }

@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><title>Disk space</title>
 <style>
-:root{--safe:#2e7d32;--rebuildable:#b7791f;--decide:#c62828;--protected:#4a148c;--unknown:#455a64}
+:root{--safe:#2e7d32;--rebuildable:#b7791f;--decide:#c62828;--protected:#4a148c;--folder:#37474f;--unknown:#455a64}
 body{margin:0;font:13px system-ui;background:#111;color:#eee;display:flex;height:100vh}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #bar{padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -12,29 +12,38 @@ body{margin:0;font:13px system-ui;background:#111;color:#eee;display:flex;height
 .box b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .box.sel{outline:3px solid #fff;outline-offset:-3px}
 .box.sel .selbtn{background:#fff;color:#000;font-weight:bold}
-.box.prot{cursor:not-allowed;opacity:.6}
+.box.prot{opacity:.7}
 .box.leaf{cursor:default}
 .box .selbtn{position:absolute;right:4px;top:4px;font-size:14px;padding:5px 12px;cursor:pointer;border:2px solid #fff;border-radius:5px;background:rgba(0,0,0,.45);color:#fff}
 .lg span{padding:1px 8px;margin-right:4px;color:#fff;border-radius:3px}
 #side{width:340px;border-left:1px solid #333;padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 #list{flex:1;overflow:auto;font-size:12px}
-#list div{padding:3px 0;border-bottom:1px solid #222;cursor:pointer;word-break:break-all}
+#list .row{display:flex;gap:8px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #2a2a2a;cursor:pointer}
+#list .row:hover{background:#1c1c1c}
+#list .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
+#list .main{flex:1;min-width:0}
+#list .nm{font-size:14px;font-weight:600}#list .sz{float:right;font-size:14px;margin-left:8px}
+#list .pth{display:block;color:#999;font-size:11px;word-break:break-all;margin-top:2px}
+#list .x{flex:none;background:none;border:1px solid #444;color:#aaa;border-radius:4px;font-size:11px;padding:2px 6px;cursor:pointer}
+#list .x:hover{border-color:#e57373;color:#e57373}
+#clear{font-size:12px;padding:3px 8px;cursor:pointer;align-self:flex-start}
+.box.has{outline:2px dashed #fff;outline-offset:-3px}
+.box .inside{position:absolute;left:6px;bottom:4px;right:6px;font-size:12px;font-weight:600;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px}
 #out{height:90px;font:11px ui-monospace,monospace;background:#1a1a1a;color:#ccc;border:1px solid #333}
 #copy{padding:8px;font-size:14px;cursor:pointer}
 </style>
 <div id=main><div id=bar></div>
-<div id=help>Click a box to <b>open</b> it. Use the <b>Select</b> button in its corner to mark it for deletion. Selections stay as you navigate.</div>
+<div id=help>Click a box to <b>open</b> it. Boxes with a dashed outline contain selected items. Use the <b>Select</b> button in its corner to mark it for deletion. Selections stay as you navigate.</div>
 <div id=map></div></div>
-<div id=side><b id=total></b><div id=list></div>
+<div id=side><b id=total style="font-size:16px"></b><button id=clear>Clear all</button><div id=list></div>
 <button id=copy>Copy selection for Claude</button>
 <textarea id=out readonly placeholder="Selection text appears here"></textarea>
 <div style="color:#aaa">Paste it into Claude. Nothing is deleted from this page; Claude will confirm the list with you first.</div></div>
 <script>
 const ROOT=__DATA__;
-const COL={safe:'--safe',rebuildable:'--rebuildable',decide:'--decide',protected:'--protected',unknown:'--unknown'};
+const COL={safe:'--safe',rebuildable:'--rebuildable',decide:'--decide',protected:'--protected',folder:'--folder',unknown:'--unknown'};
 const gib=b=>b>=2**30?(b/2**30).toFixed(1)+' GiB':(b/2**20).toFixed(0)+' MiB';
-const q=s=>"'"+s.replace(/'/g,"'\\''")+"'";
-const action=n=>n.cmd||('rm -rf -- '+q(n.path));
+const action=n=>n.cmd?('suggested cleaner: '+n.cmd):'no preset cleaner';
 const sel=new Map();let stack=[ROOT];
 function squarify(items,x,y,w,h){
   const tot=items.reduce((s,i)=>s+i.size,0),res=[],area=w*h/tot,short=Math.min(w,h);
@@ -56,32 +65,57 @@ function chosen(){ // drop items inside an already-selected folder
 }
 function text(){
   const k=chosen();if(!k.length)return'';
-  return `free-disk-space selection: ${k.length} items, ${gib(k.reduce((s,n)=>s+n.size,0))}\nConfirm this exact list with me before deleting, then run each action and report df before/after.\n\n`+
-    k.map((n,i)=>`${i+1}. ${gib(n.size)} [${n.tier}] ${n.path}\n   action: ${action(n)}`).join('\n');
+  return `free-disk-space selection: ${k.length} items, ${gib(k.reduce((s,n)=>s+n.size,0))}\nYou decide how to clean each item. Inspect it first, prefer the owning tool's own cleaner (cache clean, prune, git worktree remove, cargo clean) over rm, and use rm only when nothing better exists. Show me the exact commands for this list and wait for my yes before running anything. Report df before and after.\n\n`+
+    k.map((n,i)=>`${i+1}. ${gib(n.size)} [${n.tier}] ${n.path}\n   ${action(n)}${n.note?' ('+n.note+')':''}`).join('\n');
 }
+function findStack(n){
+  const st=[ROOT];let cur=ROOT;
+  for(;;){const c=(cur.children||[]).find(c=>n.path===c.path||n.path.startsWith(c.path+'/'));
+    if(!c||c===n)break;st.push(c);cur=c}
+  return st;
+}
+const short=p=>p.replace(/^\/Users\/[^/]+/,'~');
 function side(){
   const k=chosen(),l=document.getElementById('list');l.innerHTML='';
   document.getElementById('total').textContent=k.length?`${k.length} selected, ${gib(k.reduce((s,n)=>s+n.size,0))}`:'Nothing selected';
-  for(const n of k){const d=document.createElement('div');d.textContent=`${gib(n.size)} [${n.tier}] ${n.path}`;
-    d.title='click to unselect';d.onclick=()=>{sel.delete(n.path);render()};l.append(d)}
+  for(const n of k){
+    const row=document.createElement('div');row.className='row';row.title='Click to show where it is';
+    const dot=document.createElement('span');dot.className='dot';dot.style.background=`var(${COL[n.tier]||COL.unknown})`;
+    const main=document.createElement('div');main.className='main';
+    const sz=document.createElement('span');sz.className='sz';sz.textContent=gib(n.size);
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=n.name;
+    const pth=document.createElement('span');pth.className='pth';pth.textContent=`${n.tier} - ${short(n.path)}`;
+    main.append(sz,nm,pth);
+    const x=document.createElement('button');x.className='x';x.textContent='Remove';
+    x.onclick=e=>{e.stopPropagation();sel.delete(n.path);render()};
+    row.onclick=()=>{stack=findStack(n);render()};
+    row.append(dot,main,x);l.append(row);
+  }
+  document.getElementById('clear').style.display=k.length?'':'none';
   document.getElementById('out').value=text();
 }
 function render(){
   const cur=stack[stack.length-1],map=document.getElementById('map');map.innerHTML='';
   const bar=document.getElementById('bar');bar.innerHTML='';
-  stack.forEach((n,i)=>{const a=document.createElement('a');a.textContent=i?n.name:n.path;a.onclick=()=>{stack=stack.slice(0,i+1);render()};bar.append(a,' / ')});
-  const s=document.createElement('b');s.textContent=gib(cur.size);bar.append(s);
+  stack.forEach((n,i)=>{
+    const last=i===stack.length-1,a=document.createElement(last?'b':'a');a.textContent=i?n.name:n.path;
+    if(last)a.style.cssText='font-size:20px;color:#fff';else{a.onclick=()=>{stack=stack.slice(0,i+1);render()};}
+    bar.append(a);if(!last)bar.append(' / ')});
+  const s=document.createElement('span');s.textContent=`(${gib(cur.size)})`;s.style.cssText='font-size:16px;color:#aaa';bar.append(s);
   const lg=document.createElement('span');lg.className='lg';
   for(const k in COL){const e=document.createElement('span');e.textContent=k;e.style.background=`var(${COL[k]})`;lg.append(e)}bar.append(lg);
   const kids=cur.children||[];if(!kids.length){map.textContent='No larger subfolders here.';side();return}
-  const r=map.getBoundingClientRect();
+  const r=map.getBoundingClientRect(),chs=chosen();
   for(const b of squarify(kids,0,0,r.width,r.height)){
-    const n=b.n,d=document.createElement('div'),prot=n.tier==='protected';
+    const n=b.n,d=document.createElement('div'),prot=n.tier==='protected'||n.tier==='folder';
     d.className='box'+(sel.has(n.path)?' sel':'')+(prot?' prot':'');
     d.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:var(${COL[n.tier]||COL.unknown})`;
-    d.title=`${n.path}\n${gib(n.size)} [${n.tier}] ${n.note||''}\naction: ${action(n)}`;
+    d.title=`${n.path}\n${gib(n.size)} [${n.tier}] ${n.note||''}\n${action(n)}`;
     const t=document.createElement('b');t.textContent=n.name;
     d.append(t,gib(n.size));
+    const ins=chs.filter(x=>x.path.startsWith(n.path+'/'));
+    if(ins.length){d.classList.add('has');const i=document.createElement('div');i.className='inside';
+      i.textContent=`${ins.length} selected inside, ${gib(ins.reduce((a,x)=>a+x.size,0))}`;d.append(i)}
     if(n.children)d.onclick=()=>{stack.push(n);render()};else d.classList.add('leaf');
     if(!prot){const o=document.createElement('button');o.className='selbtn';o.textContent=sel.has(n.path)?'✓ Selected':'Select';
       o.onclick=e=>{e.stopPropagation();sel.has(n.path)?sel.delete(n.path):sel.set(n.path,n);render()};d.append(o)}
@@ -89,6 +123,7 @@ function render(){
   }
   side();
 }
+document.getElementById('clear').onclick=()=>{sel.clear();render()};
 document.getElementById('copy').onclick=async e=>{
   const o=document.getElementById('out');o.select();
   try{await navigator.clipboard.writeText(o.value)}catch{document.execCommand('copy')}
