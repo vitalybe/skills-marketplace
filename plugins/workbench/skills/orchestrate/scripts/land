@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Purpose: land a finished linked-worktree branch into a target branch checked out in the main checkout (merge target in, test, --no-ff merge, clean up). Never pushes.
+# Purpose: land a finished linked-worktree branch into a target branch checked out in the main checkout (rebase onto target, test, --no-ff merge, clean up). Never pushes.
 # Usage: scripts/land [--into <branch>] --message-file <file> [--no-test] [worktree-path-or-branch]
 # --into defaults to the branch currently checked out in the main checkout (the orchestrator's branch).
 # Env: LAND_TEST_CMD sets the test command (run with bash -c in the worktree root). Unset: no tests run.
@@ -62,12 +62,13 @@ say "worktree $wt, branch $branch -> $default in $tdir"
 [ -z "$(git -C "$wt" status --porcelain --untracked-files=no)" ] || die "worktree has uncommitted changes"
 [ -z "$(git -C "$tdir" status --porcelain --untracked-files=no)" ] || die "target checkout has uncommitted changes"
 
-# 1. Merge default into the branch inside the worktree.
-say "merging $default into $branch in the worktree"
-if ! git -C "$wt" merge --no-edit "$default"; then
-  echo "land: CONFLICT merging $default into $branch. Conflicting files:" >&2
+# 1. Rebase the branch onto the target inside the worktree.
+say "rebasing $branch onto $default in the worktree"
+if ! git -C "$wt" rebase "$default"; then
+  echo "land: CONFLICT rebasing $branch onto $default. Conflicting files:" >&2
   git -C "$wt" diff --name-only --diff-filter=U >&2
-  die "resolve in $wt, commit, and run again (main untouched)"
+  git -C "$wt" rebase --abort || true
+  die "rebase aborted; resolve by rebasing $branch onto $default in $wt and run again (nothing was removed, target untouched)"
 fi
 
 # 2. Tests.

@@ -83,7 +83,12 @@ fresh conflict; echo A > "$M/f.txt"; git -C "$M" commit -q -am mainedit
 echo B > "$W/f.txt"; git -C "$W" commit -q -am wtedit
 before="$(git -C "$M" rev-parse HEAD)"
 land --message-file "$T/good.md"; rc=$?
-check "conflict exit non-zero, lists file, worktree kept, main untouched" "[ $rc != 0 ] && rg -q 'f.txt' '$R/out' && [ -d '$W' ] && [ \"\$(git -C '$M' rev-parse HEAD)\" = $before ] && git -C '$W' status | rg -q 'unmerged|Unmerged'"
+check "conflict exit non-zero, lists file, rebase aborted, worktree kept, main untouched" "[ $rc != 0 ] && rg -q 'f.txt' '$R/out' && [ -d '$W' ] && [ \"\$(git -C '$M' rev-parse HEAD)\" = $before ] && [ -z \"\$(git -C '$W' status --porcelain)\" ] && [ ! -d \"\$(git -C '$W' rev-parse --git-path rebase-merge)\" ] && [ \"\$(git -C '$W' show -s --format=%s HEAD)\" = wtedit ]"
+
+# rebase then --no-ff merge: branch is rebased onto advanced main, landing is a merge commit
+fresh rebased; echo m > "$M/m.txt"; git -C "$M" add .; git -C "$M" commit -q -m mainadv
+land --message-file "$T/good.md"; rc=$?
+check "advanced main: branch rebased, then --no-ff merge commit, linear side" "[ $rc = 0 ] && [ -f '$M/m.txt' ] && [ -f '$M/new.txt' ] && [ \$(git -C '$M' rev-list --parents -n1 HEAD | wc -w) = 3 ] && [ -z \"\$(git -C '$M' log --merges --format=%H HEAD^2 | head -1)\" ] && git -C '$M' merge-base --is-ancestor HEAD^1 HEAD^2"
 
 # failing test, no retry success
 fresh failtest; before="$(git -C "$M" rev-parse HEAD)"
