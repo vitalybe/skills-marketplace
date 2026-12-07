@@ -23,7 +23,7 @@ All calendar work goes through one CLI, which talks to Microsoft Graph
 directly:
 
 ```bash
-OC="$HOME/hq/bin/outlook-calendar"
+OC="$HOME/hq/bin/meeting-invite"
 ```
 
 `$OC --help` and `$OC <command> --help` are the reference. Times are local
@@ -132,7 +132,7 @@ it: the attendee would get two invites.
   there is a real choice to make.
 - **Auth:** the first run, or a run after the token expires, prints a
   device-code prompt to stderr. Relay the URL and code to the user, then wait
-  for the user to sign in. The token cache is in `~/.cache/outlook-calendar/`.
+  for the user to sign in. The token cache is in `~/.cache/meeting-invite/`.
 - **Optional attendees:** `compose` has no reliable parameter for them, so
   everyone is added as required. Mention this if it matters to the user.
 - **Don't** create events with AppleScript against New Outlook: it doesn't set
