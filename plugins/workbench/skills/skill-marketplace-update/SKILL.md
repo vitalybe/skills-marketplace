@@ -121,19 +121,34 @@ an unchanged version means installed users get nothing.
    { "name": "<plugin>", "source": "./plugins/<plugin>", "description": "..." }
    ```
 
-## 5. Commit
+## 5. Commit, push, and update installed plugins
+
+This repo has no PRs, so an approved change is committed, **pushed**, and then
+rolled out to the user's installed plugins and running sessions.
 
 Commit the skill change and the version bump **together** so the two never drift
 apart. Delegate to the repo's commit skill for message style and conventions:
 
 Invoke `/workbench:git-commit` (or follow its conventions inline). The commit
 should include the SKILL.md and any bundled resources, the `plugin.json` version
-bump, and any `marketplace.json` change. Do not push - leave that to the user.
+bump, and any `marketplace.json` change.
 
 Follow the global rule for multiline commit messages: write the message to
 `/tmp/claude-<epoch-ms>.md` with the Write tool and pass it with
 `git commit -F`, never heredocs / `echo` / `$()`. End the message with the
 `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>` trailer.
+
+Then push (`git push` in `~/hq/skills-marketplace`; a transient `index.lock` error
+means retry after a few seconds) and run:
+
+```bash
+plugin-update-claude <plugin>
+```
+
+(`<plugin>` is the plugin that owns the skill, e.g. `workbench`; the script lives in
+`~/hq/bin`.) It updates the installed plugin and then types `/reload-plugins` into
+every idle live Claude Code terminal. This session is skipped because it is working,
+so tell the user to type `/reload-plugins` here themselves.
 
 ## 6. Report
 
@@ -141,8 +156,9 @@ Tell the user plainly:
 
 - Which plugin the skill lives in and whether it was created or edited.
 - The version bump (`old -> new`) and any `marketplace.json` change.
-- The commit created (hash + subject), and that nothing was pushed.
-- How installed users pick it up:
+- The commit created (hash + subject), that it was pushed, and that
+  `plugin-update-claude` ran (and in how many terminals plugins were reloaded).
+- This session needs `/reload-plugins` typed by the user. Other installs pick it up with
   `/plugin marketplace update` then `/plugin update <plugin>`, then restart.
 
 ## 7. The devflow route
@@ -184,7 +200,11 @@ generated copy.
    `marketplace-ci` checks (validate, security, evaluate) go green, then merge.
    You **cannot** approve it - GitHub rejects approving your own PR - so don't
    offer to; merge once the checks pass, or leave it to the user if a review is
-   required.
+   required. **Only after the merge**, run
+   `plugin-update-claude aie-devflow vitalybe-skills` (the department bundle once
+   the hub has it, plus the marketplace copy the post-merge hook republishes), which
+   also reloads plugins in the idle live Claude terminals. Not before the merge:
+   nothing is published until then.
 7. **Don't publish it back by hand.** On merge the repo's `post-merge` hook runs
    `scripts/sync-from-aie.sh`, which rsyncs the bundle over
    `~/hq/skills-marketplace/plugins/devflow` and regenerates that copy's
