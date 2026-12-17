@@ -1,6 +1,6 @@
 ---
 name: herdr-dev
-description: "Develop, modify, configure or answer questions about herdr (the Herdr 2 desktop app and herdr-core / hc): its source repo at ~/git/herdr-app, the app's config folder ~/.config/herdr-app (layouts, keys, settings, programs, mods, themes), and the hc CLI. Use when the user wants to change herdr's code, write or edit a mod, layout, key binding or setting, debug herdr behavior, or asks how herdr works. Injects the hc manual, both AGENTS.md files and the repo state up front. The legacy herdr TUI (`herdr` binary) is only covered as a pointer. For just reading a terminal use herdr-pane; for driving the window (tabs, panes, layouts) use herdr-app; for running things in terminals use hc."
+description: "Develop, modify, configure or answer questions about herdr (the Herdr 2 desktop app and herdr-core / hc): its source repo at ~/git/herdr-app, the app's config folder ~/.config/herdr-app (layouts, keys, settings, programs, mods, themes), and the hc CLI. Use when the user wants to change herdr's code, write or edit a mod, layout, key binding or setting, debug herdr behavior, or asks how herdr works. Injects the hc manual, both AGENTS.md files and the repo state up front. The legacy herdr TUI (`herdr` binary) is only covered as a pointer. For just reading a terminal use herdr-pane; for driving the window (tabs, panes, layouts) use the herdr skill; for running things in terminals use hc."
 argument-hint: "<what you want to do or know about herdr>"
 allowed-tools: Bash(hc --skill:*), Bash(herdr --skill:*), Bash(herdr --version:*), Bash(herdr-app --version:*), Bash(sed:*), Bash(rg:*), Bash(cat:*), Bash(ls:*), Bash(git -C $HOME/git/herdr-app:*)
 ---
@@ -43,7 +43,7 @@ The manual is 1300+ lines. Read only the section you need with `Read` (`offset` 
 
 - **Config, layouts, keys, settings, mods, "make it look/behave like X"**: the config manual above, then edit the files in `~/.config/herdr-app/`. The window redraws from them within a second. Mod API types: `~/.config/herdr-app/herdr.d.ts` and `gpui-kit.d.ts`.
 - **Changing the app's code**: `~/git/herdr-app` (`src/`, `crates/`, `docs/`, `justfile`, `api/`). Follow the repo rules above, especially the compatibility rules, the "ask Can before growing the core" gate and `just api-update` after touching the mod API. `src/SKILL.md` is the window manual shipped as `herdr-app --skill`; keep it current when changing agent-facing behavior.
-- **Running or talking to terminals and agents**: the hc manual above. Driving the visible window is the `herdr-app` skill.
+- **Running or talking to terminals and agents**: the hc manual above. Driving the visible window is the `herdr` skill.
 - **Questions about behavior**: answer from the manuals first, then confirm in the source (`rg` in `~/git/herdr-app/src`). Say which one you relied on.
 - **"herdr" means the new Herdr app** (`herdr-app`, with `hc`). The legacy herdr TUI is the `herdr` binary (source in `~/git/herdr`, v0.8.2 at last check). Only touch it when the user says legacy, TUI or old herdr, or the task clearly concerns it. Its manual is not injected: run `herdr --skill` for it on demand.
 - If the injected output above shows an error (missing repo, `hc` not on PATH), say so and fall back to reading the files directly.
