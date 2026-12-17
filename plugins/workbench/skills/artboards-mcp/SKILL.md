@@ -32,7 +32,9 @@ local replacement for Paper; the tools are `mcp__boards__*`.
    product name (not the monorepo name).
 2. Look in `get_basic_info` for a board named `PROJECT_NAME (REPO_NAME)`.
 3. No match, or unsure which fits (similar names, unclear project): **ask the user**.
-   Do not guess and do not create a board silently.
+   Do not guess and do not create a board silently. Ask even when the user named
+   the project: naming it settles the board's name, not whether a new board should
+   exist (it could be a typo, or a similar board may already exist).
 4. If the user confirms a new board is needed, `create_board` named exactly
    `PROJECT_NAME (REPO_NAME)`, for example `Orchestrator (ai-enablement)`.
 5. If another agent is already working on the board, `create_board` your own (per guide).
@@ -64,7 +66,10 @@ SaaS layout.
    so and ask.
 4. **Build the real piece once, then clone it.** Rebuild the surface on the first
    artboard, then `duplicate_nodes` it into every other artboard so screens stay identical.
-5. **Flag additions.** Anything the design adds to a real surface is a proposal: name
-   it as an addition in the report and style it with the surface's own look.
-6. **Report what was matched.** End with one line naming the source file(s), and call
-   `finish_working` with the board id.
+5. **Flag additions.** Anything the design adds to a real surface is a proposal: style
+   it with the surface's own look, and never present it as existing UI.
+6. **Report in two lists, then finish.** End with:
+   - **Matched from code:** the source file(s) and what was taken from each.
+   - **Proposed (new):** every element that does not exist in the product today (new
+     chips, overlays, panels, states, copy).
+   Then call `finish_working` with the board id.
