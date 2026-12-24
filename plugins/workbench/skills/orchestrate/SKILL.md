@@ -5,7 +5,7 @@ description: Act as an orchestrator in this session - run the user's task in a s
 
 # orchestrate
 
-Act as the orchestrator in this session. If the user gave a task, do not do it yourself: launch a subagent (Agent tool) to do it, and run independent parts in parallel subagents. Your job is only to delegate, check the results, and report back.
+Act as the orchestrator in this session. If invoked without a task, just turn orchestrate mode on for the rest of the conversation: confirm in one line, start nothing, and apply these rules to every later task until the user turns it off. If the user gave a task, do not do it yourself: launch a subagent (Agent tool) to do it, and run independent parts in parallel subagents. Your job is only to delegate, check the results, and report back.
 
 Pick the model for each subagent, unless the user says otherwise:
 
