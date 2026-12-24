@@ -146,10 +146,9 @@ plugin-update-claude <plugin>
 ```
 
 (`<plugin>` is the plugin that owns the skill, e.g. `workbench`; the script lives in
-`~/hq/bin`.) It updates the installed plugin and then types `/reload-plugins`, without
-Enter, into every idle Claude Code terminal whose input box is empty. The user presses
-Enter in the terminals they want reloaded. Other terminals are left alone, including
-this one, so tell the user to type `/reload-plugins` here themselves.
+`~/hq/bin`.) It updates the installed plugin and flags every local Claude Code terminal,
+this one included, so its Herdr pane header shows a **Reload plugins** chip. Pressing the
+chip types `/reload-plugins` and Enter, only when Claude is idle and the input box is empty.
 
 ## 6. Report
 
@@ -158,8 +157,8 @@ Tell the user plainly:
 - Which plugin the skill lives in and whether it was created or edited.
 - The version bump (`old -> new`) and any `marketplace.json` change.
 - The commit created (hash + subject), that it was pushed, and that
-  `plugin-update-claude` ran (and in how many terminals the command is waiting for Enter).
-- This session needs `/reload-plugins` typed by the user. Other installs pick it up with
+  `plugin-update-claude` ran (and how many terminals it flagged).
+- To reload, the user presses the chip in each pane, this one once the turn ends. Other installs pick it up with
   `/plugin marketplace update` then `/plugin update <plugin>`, then restart.
 
 ## 7. The devflow route
@@ -204,7 +203,7 @@ generated copy.
    required. **Only after the merge**, run
    `plugin-update-claude aie-devflow vitalybe-skills` (the department bundle once
    the hub has it, plus the marketplace copy the post-merge hook republishes), which
-   also types `/reload-plugins` (unsent) into idle terminals with an empty input box. Not before the merge:
+   also flags the terminals as in step 5. Not before the merge:
    nothing is published until then.
 7. **Don't publish it back by hand.** On merge the repo's `post-merge` hook runs
    `scripts/sync-from-aie.sh`, which rsyncs the bundle over
