@@ -1,6 +1,6 @@
 ---
 name: skill-marketplace-update
-description: Create a new skill or edit an existing one inside the personal skills-marketplace repo, with the placement, versioning, registration, and commit handled correctly. Use whenever the user wants to "make a new skill", "add a skill", "create a skill for X", "edit/update/improve the <name> skill", "tweak the git-commit skill", "add a skill to workbench/devflow", or similar - anything that ends with a skill living in this marketplace. New skills default to the workbench plugin unless the user names another plugin, and edits to an existing skill stay in whatever plugin already owns it. Delegates the actual authoring and eval loop to skill-creator, then bumps the plugin version, registers new plugins in marketplace.json, and commits - so the change actually ships on /plugin update. devflow is the exception: it is generated here, so its skills are authored in the ai-enablement-skills department repo instead, where CI owns the version and the change lands through a PR.
+description: Create a new skill or edit an existing one inside the personal skills-marketplace repo, with the placement, versioning, registration, and commit handled correctly. Use whenever the user wants to "make a new skill", "add a skill", "create a skill for X", "edit/update/improve the <name> skill", "tweak the git-commit skill", "add a skill to workbench/devflow", or similar - anything that ends with a skill living in this marketplace. Use it before writing any file under skills-marketplace/plugins/, from any folder or session, even for a tiny skill written by hand. New skills default to the workbench plugin unless the user names another plugin, and edits to an existing skill stay in whatever plugin already owns it. Delegates the actual authoring and eval loop to skill-creator, then bumps the plugin version, registers new plugins in marketplace.json, and commits - so the change actually ships on /plugin update. devflow is the exception: it is generated here, so its skills are authored in the ai-enablement-skills department repo instead, where CI owns the version and the change lands through a PR.
 ---
 
 # skill-marketplace-update - author skills that ship
@@ -88,14 +88,14 @@ constraints so its output lands in the right place and doesn't pollute the repo:
   `evals/` scratch. If skill-creator created any such dirs inside `plugins/`,
   delete them before committing.
 
-Follow skill-creator through to a version the user is happy with. Do not proceed
-to the mechanics below until the user has approved the skill content.
+Follow skill-creator through to a version the user is happy with, then run the
+mechanics below.
 
-## 4. After approval - version bump and registration
+## 4. Version bump and registration
 
-Only once the user approves the skill:
-
-**Always** bump the owning plugin's version - this is what makes `/plugin update`
+**Always**, on every create or update, in the same turn as the skill change - never leave
+a changed skill without its bump, even if the user has not reviewed it yet. Bumping the
+owning plugin's version is what makes `/plugin update`
 deliver the change. Claude Code keys its plugin cache on the `version` string;
 an unchanged version means installed users get nothing.
 
